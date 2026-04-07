@@ -1,0 +1,84 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap');
+
+:root {
+  --font-ui: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --bg: #050508;
+  --surface: #0d0d14;
+  --surface-strong: #11111c;
+  --border: #1a1a2e;
+  --primary: #6366f1;
+  --secondary: #a78bfa;
+  --success: #10b981;
+  --error: #ef4444;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --glow: rgba(99, 102, 241, 0.15);
+  --code-green: #4ade80;
+  color-scheme: dark;
+  font-family: var(--font-ui);
+}
+
+:root[data-theme='light'] {
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-strong: #f8fafc;
+  --border: #e2e8f0;
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --glow: rgba(99, 102, 241, 0.18);
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(circle at 18% 10%, rgba(99, 102, 241, 0.22), transparent 28%),
+    radial-gradient(circle at 80% 20%, rgba(167, 139, 250, 0.16), transparent 24%),
+    radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.10), transparent 30%),
+    var(--bg);
+  color: var(--text-primary);
+  transition: background 200ms ease, color 200ms ease;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+body.matrix-rain::before {
+  content: 'SELECT JOIN WHERE GROUP BY ROLLUP CUBE WITH RECURSIVE INDEX TRANSACTION ACID ';
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  color: rgba(74, 222, 128, 0.35);
+  font-family: var(--font-code);
+  font-size: 20px;
+  line-height: 1.8;
+  word-spacing: 20px;
+  background: rgba(0, 0, 0, 0.45);
+  animation: matrixFall 3s linear forwards;
+}
+
+@keyframes matrixFall {
+  from {
+    transform: translateY(-60%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(70%);
+    opacity: 0;
+  }
+}

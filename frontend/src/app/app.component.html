@@ -1,0 +1,224 @@
+<canvas #particleCanvas class="particle-canvas" aria-hidden="true"></canvas>
+<div class="launch-wipe" *ngIf="transitioning" aria-hidden="true"></div>
+
+<section class="landing" *ngIf="!launched">
+  <div class="hero-content">
+    <div class="live-badge"><span></span>Live Demo Available</div>
+    <h1>
+      <span class="hero-word">Talk</span>
+      <span class="hero-word">to Your</span>
+      <span class="hero-word gradient-text">Database</span>
+    </h1>
+    <p class="hero-subtitle">Type anything. QueryMind translates it to SQL and runs it instantly.</p>
+    <div class="hero-actions">
+      <button type="button" class="primary-cta" (click)="launchApp()">Launch QueryMind →</button>
+      <a class="ghost-cta" href="https://github.com/" target="_blank" rel="noreferrer">View on GitHub</a>
+    </div>
+    <p class="tech-strip">Built with PostgreSQL · Django · Claude AI · Angular · GSAP · Three.js · D3 · AWS ECS</p>
+  </div>
+
+  <div class="feature-strip">
+    <article>
+      <div class="feature-icon brain"></div>
+      <h2>Natural Language</h2>
+      <p>Schema-aware translation from plain English to SQL.</p>
+    </article>
+    <article>
+      <div class="feature-icon bolt"></div>
+      <h2>Instant SQL</h2>
+      <p>Generated query, execution metadata, and learning context.</p>
+    </article>
+    <article>
+      <div class="feature-icon table"></div>
+      <h2>Live Results</h2>
+      <p>Animated tables, analytics, and transcript-ready views.</p>
+    </article>
+  </div>
+
+</section>
+
+<section class="app-shell" *ngIf="launched">
+  <aside class="sidebar" [class.collapsed]="sidebarCollapsed">
+    <button type="button" class="collapse" (click)="sidebarCollapsed = !sidebarCollapsed">⌘</button>
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <span>QueryMind</span>
+    </div>
+    <nav>
+      <button type="button" [class.active]="activeTab === 'query'" (click)="setTab('query')">Query</button>
+      <button type="button" [class.active]="activeTab === 'history'" (click)="setTab('history')">History</button>
+      <button type="button" [class.active]="activeTab === 'analytics'" (click)="setTab('analytics')">Analytics</button>
+      <button type="button" [class.active]="activeTab === 'schema'" (click)="setTab('schema')">Schema</button>
+      <button type="button" [class.active]="activeTab === 'settings'" (click)="setTab('settings')">Settings</button>
+    </nav>
+    <div class="sidebar-footer">
+      <a href="https://github.com/" target="_blank" rel="noreferrer">GitHub</a>
+      <span>v0.1.0</span>
+    </div>
+  </aside>
+
+  <main class="main-stage">
+    <header class="topnav">
+      <div>
+        <span class="eyebrow">Natural Language SQL Engine</span>
+        <h1>{{ activeTab | titlecase }}</h1>
+      </div>
+      <div class="nav-actions">
+        <div class="db-status"><span></span>Connected to PostgreSQL</div>
+        <button type="button" class="landing-link" (click)="returnToLanding()">← Landing</button>
+        <button type="button" class="theme-toggle" (click)="toggleTheme()">{{ theme === 'dark' ? '☾' : '☀' }}</button>
+      </div>
+    </header>
+
+    <section class="route-panel query-layout" *ngIf="activeTab === 'query'">
+      <section class="query-studio">
+        <div class="query-card">
+          <div class="card-header">
+            <div>
+              <span class="eyebrow">Prompt</span>
+              <h2>Ask your university database</h2>
+            </div>
+            <span class="shortcut">⌘ / Ctrl + Enter</span>
+          </div>
+
+          <div class="input-shell">
+            <textarea
+              id="query-input"
+              [(ngModel)]="naturalLanguage"
+              rows="4"
+              placeholder="Ask anything... e.g. 'Show top 10 students by GPA'"></textarea>
+          </div>
+
+          <div class="chip-row">
+            <button type="button" class="chip" *ngFor="let example of exampleQueries" (click)="useExample(example)">
+              {{ example }}
+            </button>
+          </div>
+
+          <button type="button" class="generate-button" [class.loading]="isLoading" (click)="submitQuery()" [disabled]="isLoading">
+            <span *ngIf="!isLoading">Generate SQL →</span>
+            <span *ngIf="isLoading">Thinking<span class="dots">...</span></span>
+          </button>
+        </div>
+
+        <div class="thinking-overlay" *ngIf="isLoading">
+          <div class="pipeline">
+            <div [class.active]="overlayStage >= 1">Reading Schema <small>Analyzing {{ schema.tables.length || 12 }} tables</small></div>
+            <div [class.active]="overlayStage >= 2">Generating SQL <small>{{ streamTokens[streamTokens.length - 1] || 'Translating your question...' }}</small></div>
+            <div [class.active]="overlayStage >= 3">Executing Query <small>Running against PostgreSQL...</small></div>
+          </div>
+        </div>
+
+        <div class="callout" *ngIf="queryResult">
+          <strong>QueryMind says:</strong> {{ queryResult.explanation }}
+        </div>
+
+        <section class="results-grid" [class.universe]="universeMode" *ngIf="queryResult">
+          <article class="sql-panel">
+            <div class="result-meta">
+              <div>
+                <span>Tables used</span>
+                <strong>{{ queryResult.tables_used.length }} · {{ queryResult.tables_used.join(', ') }}</strong>
+              </div>
+              <div>
+                <span>Complexity</span>
+                <strong>{{ queryResult.complexity_level }}</strong>
+              </div>
+              <div>
+                <span>Execution time</span>
+                <strong>{{ queryResult.execution_time }}ms</strong>
+              </div>
+              <button type="button" (click)="copySql()">{{ copied ? 'Copied!' : 'Copy SQL' }}</button>
+            </div>
+            <div #sqlEditor class="monaco-host"></div>
+          </article>
+
+          <article class="table-panel">
+            <div class="table-title">
+              <span class="eyebrow">Output</span>
+              <strong>{{ queryResult.results.length }} rows returned</strong>
+            </div>
+            <div class="table-scroll" *ngIf="queryResult.results.length; else emptyState">
+              <table>
+                <thead>
+                  <tr><th *ngFor="let column of displayedColumns">{{ column }}</th></tr>
+                </thead>
+                <tbody>
+                  <tr class="result-row" *ngFor="let row of queryResult.results" (click)="selectRow(row)" [class.selected]="selectedRow === row">
+                    <td *ngFor="let column of displayedColumns">{{ row[column] }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <ng-template #emptyState>
+              <div class="empty-db">No results found. Try a different question.</div>
+            </ng-template>
+          </article>
+        </section>
+      </section>
+
+      <aside class="schema-mini">
+        <h2>Schema Browser</h2>
+        <input [(ngModel)]="schemaSearch" placeholder="Search schema" />
+        <div class="schema-table" *ngFor="let table of filteredSchema">
+          <button type="button" (click)="fillTableQuery(table.name)">{{ table.name }}</button>
+          <ul>
+            <li *ngFor="let column of table.columns">
+              <strong>{{ column.name }}</strong>
+              <span>{{ column.type }}</span>
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </section>
+
+    <section class="route-panel history-page" *ngIf="activeTab === 'history'">
+      <div class="filter-bar">
+        <button type="button" [class.active]="historyFilter === 'all'" (click)="historyFilter = 'all'">All</button>
+        <button type="button" [class.active]="historyFilter === 'success'" (click)="historyFilter = 'success'">Successful</button>
+        <button type="button" [class.active]="historyFilter === 'failed'" (click)="historyFilter = 'failed'">Failed</button>
+      </div>
+      <article class="history-card" *ngFor="let item of filteredHistory">
+        <span>{{ item.created_at | date:'short' }}</span>
+        <h2>{{ item.user_input }}</h2>
+        <p>{{ item.generated_sql }}</p>
+        <div><strong>{{ item.execution_status }}</strong> · {{ item.execution_time_ms }}ms · {{ item.result_row_count }} rows</div>
+      </article>
+    </section>
+
+    <section class="route-panel analytics-page" *ngIf="activeTab === 'analytics'">
+      <div class="analytics-header">
+        <div>
+          <span class="eyebrow">OLAP Dashboard</span>
+          <h2>Warehouse intelligence layer</h2>
+        </div>
+        <button type="button" class="generate-button" (click)="runEtl()">Run ETL</button>
+      </div>
+      <div class="chart-grid">
+        <article><h3>Department Enrollment</h3><svg #barChart></svg></article>
+        <article><h3>GPA Trend</h3><svg #areaChart></svg></article>
+        <article><h3>Grade Distribution</h3><svg #donutChart></svg></article>
+        <article><h3>Query Complexity Heatmap</h3><svg #heatmapChart></svg></article>
+      </div>
+    </section>
+
+    <section class="route-panel schema-page" *ngIf="activeTab === 'schema'">
+      <h2>Serialized Schema Context</h2>
+      <pre>{{ schema.serialized || 'Loading schema serialization...' }}</pre>
+    </section>
+
+    <section class="route-panel settings-page" *ngIf="activeTab === 'settings'">
+      <h2>Settings</h2>
+      <p>Theme, keyboard shortcuts, and connection status are persisted locally. Press ⌘/Ctrl+K to focus query input, Escape to clear results, and try the Konami code.</p>
+    </section>
+  </main>
+</section>
+
+<div class="floating-actions" *ngIf="selectedRow">
+  <button type="button" (click)="copyRow()">Copy Row as JSON</button>
+  <button type="button" (click)="queryRelated()">Query Related Records</button>
+</div>
+
+<div class="toast-stack">
+  <div class="toast" *ngFor="let toast of toasts" [class]="toast.type">{{ toast.message }}<span></span></div>
+</div>
