@@ -10,6 +10,17 @@ class QueryRequestSerializer(serializers.Serializer):
     """Input payload for natural-language queries."""
 
     natural_language = serializers.CharField()
+    prior_sql = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+
+
+class InsertRecordSerializer(serializers.Serializer):
+    """Input payload for inserting a single record into a whitelisted table."""
+
+    table_name = serializers.CharField()
+    record = serializers.DictField(
+        child=serializers.JSONField(),
+        allow_empty=False,
+    )
 
 
 class QueryLogSerializer(serializers.ModelSerializer):
