@@ -23,7 +23,7 @@ function Line({
   delay,
   className = "",
 }: {
-  children: React.ReactNode;
+  children?: React.ReactNode;
   delay: number;
   className?: string;
 }) {
