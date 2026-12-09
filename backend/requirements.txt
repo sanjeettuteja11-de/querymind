@@ -8,3 +8,13 @@ SQLAlchemy==2.0.36
 Faker==33.3.1
 gunicorn==23.0.0
 sentry-sdk==2.19.2
+# Phase 2.0 additions
+langgraph==0.2.73
+langchain-anthropic==0.3.14
+langchain-core==0.3.52
+duckdb==1.2.2
+sqlglot==25.33.2
+cryptography==44.0.3
+openpyxl==3.1.5
+pyarrow==19.0.1
+PyMySQL==1.1.1
